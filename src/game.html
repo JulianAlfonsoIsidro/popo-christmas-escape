@@ -648,9 +648,10 @@ $('simon').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 function press(i){if(!simon.on||simon.busy)return;lightOn(i,220);if(simon.seq[simon.idx]===i){simon.idx++;if(simon.idx===simon.round){if(simon.round===8){winShow();return}simon.round++;simon.busy=true;setTimeout(()=>{sfx.good();playRound()},800)}}else{sfx.bad();simon.busy=true;setTimeout(()=>playRound(),900)}}
 function winShow(){flags.d5=1;save();simon.on=false;$('simon').classList.remove('on');sfx.win();let k=0;const iv=setInterval(()=>{lightOn(k%4,120);if(++k>14)clearInterval(iv)},150);
   setTimeout(()=>{banner.visible=true;take('shelly');shellyStage.visible=true;present.visible=true;followers.forEach(f=>f.visible=false);anim(1.2,t=>{present.scale.setScalar(Math.max(.01,t));shellyStage.position.z=-3+t*1.6});say(['The crowd roars!','A banner unrolls: THE NIGHT TOTO ASKED POPO OUT.','Shelly hops out of your arms and onto the stage, next to a present wrapped in forest green.'],null)},2300)}
-function openPresent(){sfx.win();anim(1.4,t=>{plid.position.y=.56+t*1.4;plid.rotation.x=t*1.3},()=>setTimeout(showWin,600))}
+function openPresent(){sfx.win();playJingle();anim(1.4,t=>{plid.position.y=.56+t*1.4;plid.rotation.x=t*1.3},()=>setTimeout(showWin,600))}
+function playJingle(){try{stopMusic();const au=new Audio('data:audio/mpeg;base64,__JINGLE__');au.volume=0;const pr=au.play();if(pr&&pr.catch)pr.catch(()=>{});let v=0;const iv=setInterval(()=>{v=Math.min(.85,v+.05);au.volume=v;if(v>=.85)clearInterval(iv)},90);window.__jingle=au}catch(e){}}
 function showWin(){unlock();started=false;$('win').classList.add('on');const s=Math.floor((Date.now()-t0)/1000);$('esc').textContent='Escaped in '+Math.floor(s/60)+' min '+(s%60)+' sec';requestAnimationFrame(()=>requestAnimationFrame(()=>$('photo').classList.add('on')))}
-$('again').onclick=()=>{try{localStorage.removeItem('popo-escape-2')}catch(e){}location.reload()};
+$('again').addEventListener('click',()=>{if(window.__jingle)window.__jingle.pause()});$('again').onclick=()=>{try{localStorage.removeItem('popo-escape-2')}catch(e){}location.reload()};
 
 /* ===== keypad ===== */
 function keypad(title,code,ok){let v='';modal('<h2></h2><p>Four digits.</p><div class="lcd" id="lcd">– – – –</div><div class="pad" id="pad"></div><div class="msg" id="kmsg"></div>',b=>{b.querySelector('h2').textContent=title;
