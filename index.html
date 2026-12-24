@@ -129,14 +129,14 @@ body.touch #prompt kbd{display:none}
 #pause small{display:block;font:400 16px var(--b);margin-top:6px;opacity:.8}
 #win{position:fixed;inset:0;z-index:11;display:none;place-items:center;padding:16px;background:radial-gradient(120% 90% at 50% 10%,#2a7048,#0a2317);overflow:auto}
 #win.on{display:grid}
-#win .card{text-align:center;width:min(460px,100%)}
-#photo{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:16px;display:block;opacity:0;transform:scale(1.06);transition:opacity 2.4s ease,transform 4s ease}
+#win .card{text-align:center;width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto}
+#photo{width:auto;max-width:100%;height:min(calc((100vw - 80px)*4/3),52vh);margin:0 auto;aspect-ratio:3/4;object-fit:cover;border-radius:16px;display:block;opacity:0;transform:scale(1.06);transition:opacity 2.4s ease,transform 4s ease}
 #photo.on{opacity:1;transform:none}
 #win h2{font:700 30px/1.1 var(--f);color:var(--g);margin:18px 0 6px}
 #win p{font-size:18px;margin:6px 0}
 </style>
 <div id="pause"><div>Paused<small>Click to keep playing</small></div></div>
-<div id="win"><div class="snow"></div><div class="card"><img id="photo" alt="Popo and Toto"><h2>Merry Christmas, Popo</h2><p>Every room was a little piece of us: the museum, Aperitif, our song, the night I asked you out, and Shelly, who was with us the whole time.</p><p><b>Love, Toto</b></p><p id="esc" style="font-size:15px;opacity:.7"></p><button class="btn" id="again">Play again</button></div></div>
+<div id="win"><div class="snow"></div><div class="card"><img id="photo" alt="Popo and Toto"><h2>Merry Christmas, Popo</h2><p>Hey Popo, I just want to wish you a Merry Christmas and to thank you for being the best gift I could've imagined this year. Wishing us more Christmas' to come (hopefully I'm actually there with you). Love you always!</p><p><b>Toto</b></p><p id="esc" style="font-size:15px;opacity:.7"></p><button class="btn" id="again">Play again</button></div></div>
 
 <style>
 #book{position:fixed;inset:0;z-index:12;display:none;background:#10161c;overflow:auto;padding:20px max(16px,env(safe-area-inset-left,0px));user-select:text;touch-action:auto}
@@ -248,12 +248,12 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,isTouch?1.25:1.5));renderer.sha
 
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b130f);scene.fog=new THREE.FogExp2(0x0d0a08,.012);
 try{const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new THREE.RoomEnvironment(),.04).texture}catch(e){}
-const cam=new THREE.PerspectiveCamera(72,1,.05,120);cam.rotation.order='YXZ';
+const cam=new THREE.PerspectiveCamera(72,1,.08,36);cam.rotation.order='YXZ';
 let composer=null,bloom=null;
 let ssao=null,fxaa=null,quality=2;
-try{if(THREE.EffectComposer&&THREE.UnrealBloomPass&&THREE.ACESFilmicToneMappingShader){composer=new THREE.EffectComposer(renderer);composer.addPass(new THREE.RenderPass(scene,cam));
-  if(THREE.SSAOPass&&!isTouch){ssao=new THREE.SSAOPass(scene,cam,innerWidth,innerHeight);ssao.kernelRadius=.32;ssao.minDistance=.0006;ssao.maxDistance=.06;composer.addPass(ssao)}
-  bloom=new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.5,.5,.92);composer.addPass(bloom);
+try{if(THREE.EffectComposer&&THREE.UnrealBloomPass&&THREE.ACESFilmicToneMappingShader){composer=new THREE.EffectComposer(renderer,new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType}));composer.addPass(new THREE.RenderPass(scene,cam));
+  if(THREE.SSAOPass&&!isTouch){ssao=new THREE.SSAOPass(scene,cam,innerWidth,innerHeight);ssao.kernelRadius=.3;ssao.minDistance=.002;ssao.maxDistance=.08;composer.addPass(ssao);window.__ssao=ssao}
+  bloom=new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.5,.5,.92);composer.addPass(bloom);bloom.renderTargetsHorizontal.concat(bloom.renderTargetsVertical,[bloom.renderTargetBright]).forEach(t=>{t.texture.type=THREE.HalfFloatType});bloom.radius=.15;window.__bloom=bloom;
   const tm=new THREE.ShaderPass(THREE.ACESFilmicToneMappingShader);tm.uniforms.exposure.value=.95;composer.addPass(tm);window.__tm=tm;composer.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
   fxaa=new THREE.ShaderPass(THREE.FXAAShader);composer.addPass(fxaa)}}catch(e){composer=null}
 if(!composer){renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping}
@@ -308,6 +308,7 @@ const GOLDS=[0xc9a24a,0xf2c14e,0xc0c0c0,0x9a7a3a];
 const M=(c,o={})=>{const metal=GOLDS.includes(c);const p=Object.assign({roughness:metal?.3:.72,metalness:metal?1:0,envMapIntensity:metal?.9:.28},o);const col=p.color!==undefined?p.color:c;delete p.color;const em=p.emissive;delete p.emissive;const m=new THREE.MeshStandardMaterial(p);m.color=LIN(col);if(em!==undefined)m.emissive=LIN(em);return m};
 const MB=(o)=>{if(typeof o.color==='number'){const c=o.color;o=Object.assign({},o);delete o.color;const m=new THREE.MeshBasicMaterial(o);m.color=LIN(c).multiplyScalar(1.6);return m}return new THREE.MeshBasicMaterial(o)};
 const INV=MB({visible:false});
+const circs=[];function circ(x,z,r){circs.push({x,z,r})}
 const cols=[];function col(x0,x1,z0,z1){const c={x0:Math.min(x0,x1),x1:Math.max(x0,x1),z0:Math.min(z0,z1),z1:Math.max(z0,z1),on:true};cols.push(c);return c}
 function box(par,w,h,d,mat,x,y,z,o={}){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d,o.seg?Math.ceil(w*2):1,o.seg?Math.ceil(h*2):1,1),mat.isMaterial?mat:M(mat));m.position.set(x,y,z);if(o.ry)m.rotation.y=o.ry;par.add(m);if(o.solid){const p=new THREE.Vector3();m.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(m);col(bb.min.x,bb.max.x,bb.min.z,bb.max.z)}return m}
 function plane(par,w,h,mat,x,y,z,ry=0,rx=0,seg=1){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h,seg,seg),mat);m.position.set(x,y,z);m.rotation.set(rx,ry,0);par.add(m);return m}
@@ -347,7 +348,7 @@ function makeShelly(s=1){const g=new THREE.Group();const green=M(0x3f7d4c),lime=
 scene.add(new THREE.HemisphereLight(0xfff1dd,0x2a1c12,.18));
 const roomLights=[[],[],[],[],[]];
 function light(r,c,i,dist,x,y,z){const L=new THREE.PointLight(c,i,dist,1.6);L.position.set(x,y,z);scene.add(L);roomLights[r].push(L);return L}
-function spot(r,c,i,dist,x,y,z,tx,ty,tz,ang=1.1){const L=new THREE.SpotLight(c,i,dist,ang,.8,1.4);L.position.set(x,y,z);L.target.position.set(tx,ty,tz);L.castShadow=true;L.shadow.mapSize.set(isTouch?1024:2048,isTouch?1024:2048);L.shadow.bias=-.0005;L.shadow.radius=4;L.shadow.camera.near=.2;scene.add(L,L.target);roomLights[r].push(L);return L}
+function spot(r,c,i,dist,x,y,z,tx,ty,tz,ang=1.1){const L=new THREE.SpotLight(c,i,dist,ang,.8,1.4);L.position.set(x,y,z);L.target.position.set(tx,ty,tz);L.castShadow=true;L.shadow.mapSize.set(isTouch?1024:2048,isTouch?1024:2048);L.shadow.bias=-.0012;L.shadow.normalBias=.035;L.shadow.radius=4;L.shadow.camera.near=.3;L.shadow.camera.far=dist;scene.add(L,L.target);roomLights[r].push(L);return L}
 
 /* ---- Room 0: cabin x[-4,4] z[-4,4] h3.2 ---- */
 const logM=M(0xffffff,{map:TX.logs([3,1.6])});
@@ -424,9 +425,9 @@ spot(1,0xfff1dc,2.2,14,7.5,5.6,-1.2,7.5,0,-1.2,1.0);spot(1,0xfff1dc,2.2,14,12.5,
 for(let k=0;k<6;k++){const r=2.6-k*.34;const t=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.24,48,1,false,-Math.PI/2,Math.PI),M(0xd6d3cc));t.position.set(10,.12+k*.24,-5);scene.add(t)}
 col(7.4,12.6,-5,-2.5);blob(10,-3.6,5.6,2.6,.35);
 // curved white wall with dinosaur silhouettes (south)
-const dinoWall=new THREE.Mesh(new THREE.CylinderGeometry(1.9,1.9,2.3,40,1,true,Math.PI/2,Math.PI),M(0xffffff,{map:TX.dinos(),side:THREE.DoubleSide}));dinoWall.position.set(10,1.15,5.4);scene.add(dinoWall);
-for(let k=0;k<5;k++){const r=1.9;const s=new THREE.Mesh(new THREE.TorusGeometry(r,.03,4,40,Math.PI),M(0xd8d5ce));s.rotation.x=Math.PI/2;s.rotation.z=Math.PI;s.position.set(10,.4+k*.42,5.4);scene.add(s)}
-col(8.1,11.9,3.45,5);
+const dinoWall=new THREE.Mesh(new THREE.CylinderGeometry(1.9,1.9,2.3,40,1,true,Math.PI/2,Math.PI),M(0xffffff,{map:TX.dinos(),side:THREE.DoubleSide}));dinoWall.position.set(10,1.15,5.95);scene.add(dinoWall);
+for(let k=0;k<5;k++){const r=1.9;const s=new THREE.Mesh(new THREE.TorusGeometry(r,.03,4,40,Math.PI),M(0xd8d5ce));s.rotation.x=Math.PI/2;s.rotation.z=Math.PI;s.position.set(10,.4+k*.42,5.95);scene.add(s)}
+col(8.1,11.9,4.0,5);
 use(dinoWall,'Look at the wall',()=>say('Little dinosaur silhouettes, marching around the wall. Your first date started right here.'));
 // glowing info screens
 [[4.12,2,-1.6,Math.PI/2,'Earth: 4.5 billion years'],[15.88,2,2,-Math.PI/2,'Life began in the sea']].forEach(([x,y,z,r,t])=>{box(scene,.06,.9,1.5,M(0x111111),x,y,z);plane(scene,1.36,.76,MB({map:label(['Mind Museum',t],340,190,{bg:'#0e3a6e',fg:'#d8f0ff',size:26,first:true})}),x+(r>0?.04:-.04),y,z,r)});
@@ -472,7 +473,7 @@ EX.forEach(e=>{const g=new THREE.Group();g.position.set(e.p[0],0,e.p[1]);scene.a
     cyl(g,2.45,2.55,.25,0xd8d5ce,0,.125,0,48);cyl(g,2.15,2.2,.25,0xe2dfd8,0,.375,0,48);
     const rail=new THREE.Mesh(new THREE.TorusGeometry(2.75,.03,6,64),M(0xffffff));rail.rotation.x=Math.PI/2;rail.position.y=.95;g.add(rail);
     for(let i=0;i<16;i++){const a=i/16*Math.PI*2;cyl(g,.02,.02,.95,0xe0e0e0,Math.cos(a)*2.75,.475,Math.sin(a)*2.75,6)}
-    col(e.p[0]-2.8,e.p[0]+2.8,-2.5,2.8);blob(e.p[0],e.p[1],6.4,6.4,.4);
+    circ(e.p[0],e.p[1],2.85);blob(e.p[0],e.p[1],6.4,6.4,.4);
     const sk=new THREE.Group();sk.position.y=.5;g.add(sk);buildTrex(sk);
     const plq=plane(scene,.8,.34,MB({map:label(['Tyrannosaurus rex','66 million years ago'],300,126,{bg:'#1b1d24',fg:'#fbf3e4',size:26,first:true})}),e.p[0]-2.86,.75,0,-Math.PI/2);plq.rotation.x=0;plq.rotation.y=-Math.PI/2;
     use(plq,'Read the plaque',()=>say(e.n+': '+e.w+'.',null,'Plaque'),'plaque-'+e.k);
@@ -609,7 +610,7 @@ box(scene,5,.8,12,M(0x3a3a48),41.5,.4,0);col(39,44,-6,6);
 plane(scene,12,5,MB({map:ctex('back',128,(x)=>{const g=x.createLinearGradient(0,0,0,128);g.addColorStop(0,'#2a0f3a');g.addColorStop(1,'#5a2058');x.fillStyle=g;x.fillRect(0,0,128,128);const q=rnd(9);for(let i=0;i<50;i++){x.fillStyle='rgba(242,193,78,.8)';x.fillRect(q()*128,q()*80,1.5,1.5)}})}),43.9,3.3,0,-Math.PI/2);
 box(scene,.2,.2,10,M(0x333333),41,5,0);
 const LC=[0x2fa65a,0xd9373f,0xf2c14e,0xf4f4f4];const lenses=[],tarps=[];
-LC.forEach((c,i)=>{const z=-3+i*2;box(scene,.5,.5,.5,M(0x222222),41,4.7,z);const ln=cyl(scene,.22,.22,.06,MB({color:new THREE.Color(c).multiplyScalar(.35)}),40.72,4.6,z,20);ln.rotation.z=Math.PI/2.4;ln.userData.base=c;lenses.push(ln);
+LC.forEach((c,i)=>{const z=-3+i*2;box(scene,.5,.5,.5,M(0x222222),41,4.7,z);const ln=cyl(scene,.22,.22,.06,MB({color:new THREE.Color(c).multiplyScalar(.35)}),40.72,4.6,z,20);ln.rotation.z=Math.PI/2.4;ln.userData.base=c;ln.material.color.copy(LIN(c).multiplyScalar(.22));const bm=new THREE.PointLight(c,0,7,1.6);bm.position.set(40.3,4.3,z);scene.add(bm);ln.userData.beam=bm;lenses.push(ln);
   if(i===1||i===3){const tp=box(scene,.12,.8,.8,M(0x111111),40.6,4.6,z);tarps.push(tp)}});
 const banner=plane(scene,7,1,MB({map:label(['The night Toto asked Popo out'],900,128,{bg:'#1f5c3a',fg:'#fbf3e4',size:58,border:'#f2c14e',bw:10})}),43.8,5.3,0,-Math.PI/2);banner.visible=false;
 // crowd at the sides, aisle in the middle
@@ -619,7 +620,7 @@ const booth=new THREE.Group();booth.position.set(31.3,0,-6);scene.add(booth);sol
 for(let i=0;i<6;i++)box(booth,.08,.05,.12,MB({color:[0x2fa65a,0xd9373f,0xf2c14e][i%3]}),-.5+i*.2,1.06,.1);
 const lever=box(booth,.06,.3,.06,M(0xc8323c),.55,1.2,.1);
 plane(scene,1.1,.35,MB({map:label(['Lighting booth'],300,96,{bg:'#2b2b33',fg:'#f2c14e',size:34})}),31.3,1.6,-6.45);
-use(booth,'Use the lighting board',()=>{if(flags.lights){say('All four stage lights are online.');return}flags.lights=1;save();anim(.4,t=>lever.rotation.x=t*1.2);sfx.good();tarps.forEach(t=>anim(.9,k=>{t.position.y=4.6-k*4.2;t.rotation.z=k*1.4}));say('You flip the big red lever. The covers drop off the stage lights. All four are online!')},'booth');
+use(booth,'Use the lighting board',()=>{if(flags.lights){say('All four stage lights are online.');return}flags.lights=1;save();anim(.4,t=>lever.rotation.x=t*1.2);sfx.good();tarps.forEach(t=>anim(.9,k=>{t.position.y=4.6-k*4.2;t.rotation.z=k*1.4},()=>{t.position.set(41.6,.1,t.position.z)}));say('You flip the big red lever. The covers drop off the stage lights. All four are online!')},'booth');
 // start sign
 const ss=new THREE.Group();ss.position.set(38.4,0,0);scene.add(ss);solidAt(38.4,0,.4,.6);box(ss,.08,1.3,.08,M(0x333333),0,.65,0);
 const sign=plane(ss,.08,.08,INV,0,0,0);const signP=plane(ss,1.2,.5,MB({map:label(['Start the show'],300,124,{bg:'#c8323c',fg:'#fff',size:40}),side:THREE.DoubleSide}),0,1.5,0,-Math.PI/2);
@@ -638,12 +639,13 @@ const FOLLOW=[[1,10,.48,-3.05,0],[2,18.8,.42,-3.35,0],[3,26.2,.89,-2.2,.4]];
 blob(-1.4,3.2,2.9,1.4,.45);blob(1.8,-1.6,2.6,2.6,.45);blob(3.1,3.1,1.5,1.5,.4);blob(-3.35,-3.1,1.5,1.8,.35);blob(-2.9,1.75,1,1,.4);blob(27,-2.3,2.9,1.4,.4);blob(25.2,2,1.3,1.3,.35);blob(31.3,-6,1.9,1.3,.35);
 
 /* ===== Simon ===== */
-const simon={seq:[2,0,3,1,1,2,0,3,2,1],round:0,idx:0,busy:false,on:false};
-function startShow(){if(flags.d5){say('What a show.');return}if(!flags.lights){say('Two of the stage lights are covered up. Maybe the lighting booth can help.');return}if(simon.busy)return;simon.on=true;unlock();simon.round=3;simon.idx=0;lookAt(40.7,4.3,0);say('The crowd goes quiet. Watch the lights, then repeat them with the buttons.',()=>{$('simon').classList.add('on');playRound()})}
-function lightOn(i,d){sfx.flash(i);lenses[i].material.color.set(lenses[i].userData.base);flashL.color.set(LC[i]);flashL.intensity=3;setTimeout(()=>{lenses[i].material.color.set(new THREE.Color(lenses[i].userData.base).multiplyScalar(.35));flashL.intensity=0},d)}
+const simon={seq:[2,0,3,1,1,2,0,3],round:0,idx:0,busy:false,on:false};
+function startShow(){if(flags.d5){say('What a show.');return}if(!flags.lights){say('Two of the stage lights are covered up. Maybe the lighting booth can help.');return}if(simon.busy)return;simon.on=true;unlock();simon.round=4;simon.idx=0;lookAt(40.7,4.3,0);say('The crowd goes quiet. Watch the lights, then repeat them with the buttons.',()=>{$('simon').classList.add('on');playRound()})}
+const lensOff=c=>LIN(c).multiplyScalar(.22),lensOn=c=>LIN(c).multiplyScalar(6);
+function lightOn(i,d){sfx.flash(i);const ln=lenses[i];ln.material.color.copy(lensOn(ln.userData.base));ln.scale.setScalar(1.35);ln.userData.beam.intensity=4;flashL.color.set(LC[i]);flashL.intensity=2.5;clearTimeout(ln.userData.t);ln.userData.t=setTimeout(()=>{ln.material.color.copy(lensOff(ln.userData.base));ln.scale.setScalar(1);ln.userData.beam.intensity=0;flashL.intensity=0},d)}
 function playRound(){unlock();simon.busy=true;simon.idx=0;lookAt(40.7,4.3,0);const s=simon.seq.slice(0,simon.round);s.forEach((v,k)=>setTimeout(()=>lightOn(v,380),700+k*520));setTimeout(()=>{simon.busy=false;$('who').textContent='';},700+s.length*520)}
 $('simon').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();press(+b.dataset.i)});
-function press(i){if(!simon.on||simon.busy)return;lightOn(i,220);if(simon.seq[simon.idx]===i){simon.idx++;if(simon.idx===simon.round){if(simon.round===10){winShow();return}simon.round++;simon.busy=true;setTimeout(()=>{sfx.good();playRound()},800)}}else{sfx.bad();simon.busy=true;setTimeout(()=>playRound(),900)}}
+function press(i){if(!simon.on||simon.busy)return;lightOn(i,220);if(simon.seq[simon.idx]===i){simon.idx++;if(simon.idx===simon.round){if(simon.round===8){winShow();return}simon.round++;simon.busy=true;setTimeout(()=>{sfx.good();playRound()},800)}}else{sfx.bad();simon.busy=true;setTimeout(()=>playRound(),900)}}
 function winShow(){flags.d5=1;save();simon.on=false;$('simon').classList.remove('on');sfx.win();let k=0;const iv=setInterval(()=>{lightOn(k%4,120);if(++k>14)clearInterval(iv)},150);
   setTimeout(()=>{banner.visible=true;take('shelly');shellyStage.visible=true;present.visible=true;followers.forEach(f=>f.visible=false);anim(1.2,t=>{present.scale.setScalar(Math.max(.01,t));shellyStage.position.z=-3+t*1.6});say(['The crowd roars!','A banner unrolls: THE NIGHT TOTO ASKED POPO OUT.','Shelly hops out of your arms and onto the stage, next to a present wrapped in forest green.'],null)},2300)}
 function openPresent(){sfx.win();anim(1.4,t=>{plid.position.y=.56+t*1.4;plid.rotation.x=t*1.3},()=>setTimeout(showWin,600))}
@@ -659,7 +661,7 @@ function keypad(title,code,ok){let v='';modal('<h2></h2><p>Four digits.</p><div 
 
 /* ===== player ===== */
 const P={x:.6,z:1.5,yaw:0,pitch:0,r:.28,eye:1.6};
-function blocked(x,z){for(const c of cols)if(c.on&&x>c.x0-P.r&&x<c.x1+P.r&&z>c.z0-P.r&&z<c.z1+P.r)return true;return false}
+function blocked(x,z){for(const c of cols)if(c.on&&x>c.x0-P.r&&x<c.x1+P.r&&z>c.z0-P.r&&z<c.z1+P.r)return true;for(const c of circs)if(Math.hypot(x-c.x,z-c.z)<c.r+P.r)return true;return false}
 function curRoom(){for(let i=ROOMS.length-1;i>=0;i--)if(P.x>ROOMS[i].x0)return i;return 0}
 function lookAt(x,y,z){const dx=x-P.x,dy=y-P.eye,dz=z-P.z;P.yaw=Math.atan2(-dx,-dz);P.pitch=Math.atan2(dy,Math.hypot(dx,dz))}
 const keys={};let locked=false,wantLock=false;
@@ -725,7 +727,7 @@ function restore(){
   if(flags.d2){ORDER.forEach(k=>{exLights[k].ring.material.color.set(0xf2c14e);exLights[k].L.intensity=2.2});doorB.open=true;doorB.c.on=false;doorB.piv.rotation.y=-1.75}
   if(flags.d3){tira.scale.setScalar(1);doorC.open=true;doorC.c.on=false;doorC.piv.rotation.y=-1.75}
   if(flags.d4){doorD.open=true;doorD.c.on=false;doorD.piv.rotation.y=-1.75}
-  if(flags.lights){lever.rotation.x=1.2;tarps.forEach(t=>{t.position.y=.4;t.rotation.z=1.4})}
+  if(flags.lights){lever.rotation.x=1.2;tarps.forEach(t=>{t.position.set(41.6,.1,t.position.z);t.rotation.z=1.4})}
   if(flags.d5){banner.visible=true;present.visible=true;shellyStage.visible=true;shellyStage.position.z=-1.4}
   const r=flags.d4?4:flags.d3?3:flags.d2?2:flags.d1?1:0;const s=ROOMS[r].spawn;P.x=s[0];P.z=s[1];P.yaw=s[2];P.pitch=0;
   placeFollowers();renderInv()}
@@ -735,9 +737,9 @@ function boot(){if(prev&&prev.flags&&!prev.flags.d6){t0=prev.t0||Date.now();flag
 $('go').onclick=()=>{ac();if(musicOn)startMusic();sfx.good();$('start').style.display='none';if(!isTouch){wantLock=true;relock()}boot()};
 // keep Shelly-follower visibility in sync when she is found
 const _give=give;give=k=>{_give(k);if(k==='shelly')placeFollowers()};
-scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.visible!==false&&!o.material.transparent&&!(o.material.isMeshBasicMaterial)){o.castShadow=true;o.receiveShadow=true}});renderer.shadowMap.needsUpdate=true;
+scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.visible!==false&&!o.material.transparent&&!(o.material.isMeshBasicMaterial)){o.castShadow=true;const wp=new THREE.Vector3();o.getWorldPosition(wp);o.receiveShadow=wp.y<3.4}});renderer.shadowMap.needsUpdate=true;
 requestAnimationFrame(loop);
-window.__game={P,keys,stick,state:()=>({x:P.x,z:P.z,room:curRoom(),flags,inv}),tp:(x,z,yaw)=>{P.x=x;P.z=z;if(yaw!==undefined)P.yaw=yaw},aim:id=>{const o=IDS[id],v=new THREE.Vector3();o.getWorldPosition(v);lookAt(v.x,v.y,v.z)},use:()=>{updateTarget();const t=target&&target.userData.label;interact();return t},next:()=>{while(saying())nextLine()},press,simon:()=>({...simon})};
+window.__game={P,keys,stick,state:()=>({x:P.x,z:P.z,room:curRoom(),flags,inv}),tp:(x,z,yaw)=>{P.x=x;P.z=z;if(yaw!==undefined)P.yaw=yaw},aim:id=>{const o=IDS[id],v=new THREE.Vector3();o.getWorldPosition(v);lookAt(v.x,v.y,v.z)},use:()=>{updateTarget();const t=target&&target.userData.label;interact();return t},next:()=>{while(saying())nextLine()},press,lightOn,lookAt,simon:()=>({...simon})};
 })();
 </script>
 </body>

@@ -4,5 +4,5 @@
 2. **Museum:** drawer 3 (skull), put it on the T. rex, then light Stars, Earth, First Life, T. rex, First Humans.
 3. **Aperitif:** coat (receipt), write **TIRAMISU** on the chalkboard.
 4. **Radio:** **CHASING CARS**, then frequency **102.7**.
-5. **Concert:** lighting booth lever, Start the show, then Gold, Green, White, Red, Red, Gold, Green, White, Gold, Red.
+5. **Concert:** lighting booth lever, Start the show, then Gold, Green, White, Red, Red, Gold, Green, White (5 rounds, starting with 4 lights and adding one each round).
 6. **Present:** talk to Shelly (bow key), then **SHELLY**.
